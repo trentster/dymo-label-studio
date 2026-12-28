@@ -727,8 +727,23 @@
   .saved-row {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
     padding: 3px 4px; border-radius: 8px;
+    border: 1px solid transparent;
   }
   .saved-row:hover { background: #f2f2f5; }
+  .saved-row.active {
+    background: var(--accent-soft);
+    border-color: rgba(0, 113, 227, 0.28);
+  }
+  .saved-row .saved-name-line {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .saved-active-tag {
+    font-size: 9.5px; font-weight: 650; padding: 1px 6px; border-radius: 999px;
+    background: var(--accent); color: #fff; line-height: 1.3;
+  }
+  .saved-row .menu-item:hover .saved-active-tag {
+    background: rgba(255, 255, 255, 0.26); color: #fff;
+  }
   .saved-row .saved-meta { font-size: 10.5px; color: var(--muted); display: block; margin-top: 1px; }
   .saved-row .menu-item:hover .saved-meta { color: rgba(255,255,255,0.82); }
 
@@ -2373,6 +2388,7 @@ function saveGridState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       sku: document.getElementById("skuSelect").value,
       orient: document.getElementById("orientSelect").value,
+      activeSavedName: activeSavedName || "",
       cols: parseInt(document.getElementById("gridCols").value, 10) || 3,
       rows: parseInt(document.getElementById("gridRows").value, 10) || 4,
       cutStyle: document.getElementById("gridCutStyle").value,
@@ -2396,6 +2412,7 @@ function loadGridState() {
     const s = JSON.parse(raw);
     if (s.sku) savedWorkingSku = s.sku;
     if (s.orient) document.getElementById("orientSelect").value = s.orient;
+    if (s.activeSavedName) activeSavedName = s.activeSavedName;
     if (s.cols) document.getElementById("gridCols").value = s.cols;
     if (s.rows) document.getElementById("gridRows").value = s.rows;
     if (s.cutStyle) document.getElementById("gridCutStyle").value = s.cutStyle;
@@ -2826,8 +2843,9 @@ function renderSavedSheetsList() {
 
   wrap.innerHTML = "";
   for (const entry of filtered) {
+    const isCurrent = Boolean(activeSavedName && entry.name === activeSavedName);
     const row = document.createElement("div");
-    row.className = "saved-row";
+    row.className = "saved-row" + (isCurrent ? " active" : "");
 
     if (renamingSavedId === entry.id) {
       const inp = document.createElement("input");
@@ -2868,7 +2886,8 @@ function renderSavedSheetsList() {
     loadBtn.style.flexDirection = "column";
     loadBtn.style.alignItems = "flex-start";
     loadBtn.style.gap = "1px";
-    loadBtn.innerHTML = `<span>${escapeHtml(entry.name)}</span><span class="saved-meta">${escapeHtml(entry.summary || entry.tab || "")}</span>`;
+    const badgeHtml = isCurrent ? `<span class="saved-active-tag">✓ Current</span>` : "";
+    loadBtn.innerHTML = `<span class="saved-name-line"><span>${escapeHtml(entry.name)}</span>${badgeHtml}</span><span class="saved-meta">${escapeHtml(entry.summary || entry.tab || "")}</span>`;
     loadBtn.onclick = () => {
       applyFullState(entry);
       closePopovers();
