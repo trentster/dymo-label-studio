@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+PORT="${DYMO_PORT:-8750}"
+
+if [[ "${1:-}" == "status" ]]; then
+  exec /usr/bin/python3 "$DIR/dymo_server.py" status
+fi
+
+# If always-on LaunchAgent is already running, just open Safari immediately!
+if curl -sS "http://127.0.0.1:${PORT}/api/status" >/dev/null 2>&1; then
+  exec open "http://127.0.0.1:${PORT}"
+fi
+
+if [[ ! -x "$DIR/dymo_usb" ]]; then
+  echo "Compiling native macOS IOKit USB helper..."
+  clang -O2 -Wall -o "$DIR/dymo_usb" "$DIR/dymo_usb.c" -framework IOKit -framework CoreFoundation
+fi
+
+(
+  for _ in $(seq 1 30); do
+    if curl -s "http://127.0.0.1:${PORT}/api/status" >/dev/null 2>&1; then
+      open "http://127.0.0.1:${PORT}"
+      break
+    fi
+    sleep 0.15
+  done
+) &
+
+exec env DYMO_PORT="$PORT" /usr/bin/python3 "$DIR/dymo_server.py"

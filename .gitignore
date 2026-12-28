@@ -1,0 +1,8 @@
+# Compiled binaries & local caches
+dymo_usb
+__pycache__/
+*.pyc
+.DS_Store
+
+# Personal saved label sheets (live copy stays in ~/.dymo-studio/saved_labels.json)
+saved_labels.json
